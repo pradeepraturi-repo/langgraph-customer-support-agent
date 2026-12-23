@@ -2,6 +2,7 @@ from typing import TypedDict, NotRequired
 import os
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
+from langgraph.graph import StateGraph, START, END
 
 load_dotenv()
 
@@ -203,36 +204,72 @@ def extract_llm_text(content) -> str:
 
     return str(content).strip()
 
+
+def route_ticket(state: GraphState) -> str:
+    """Route the ticket based on its classified category."""
+
+    category = state["ticket_category"]
+
+    if category == "Technical":
+        return "technical"
+
+    elif category == "Billing":
+        return "billing"
+
+    elif category == "General":
+        return "general"
+
+    else:
+        raise ValueError(
+            f"Unknown ticket category: {category}"
+        )
+
+def finalize_response(state: GraphState) -> dict:
+    """Finalize the customer support ticket."""
+
+    return {
+        "status": "Completed"
+    }
+
+
+# Initialize the graph builder
+builder = StateGraph(GraphState)
+
+# Register all processing nodes
+builder.add_node("classify_ticket", classify_ticket)
+builder.add_node("technical_support_node", technical_support_node)
+builder.add_node("billing_support_node", billing_support_node)
+builder.add_node("general_support_node", general_support_node)
+builder.add_node( "finalize_response",  finalize_response)
+builder.add_edge(START, "classify_ticket")
+builder.add_conditional_edges(
+    "classify_ticket",
+    route_ticket,
+    {
+        "technical": "technical_support_node",
+        "billing": "billing_support_node",
+        "general": "general_support_node"
+    }
+)
+
+builder.add_edge( "technical_support_node", "finalize_response")
+builder.add_edge("billing_support_node", "finalize_response")
+builder.add_edge("general_support_node", "finalize_response" )
+builder.add_edge("finalize_response", END)
+
+graph = builder.compile()
+
 if __name__ == "__main__":
 
-    # Test technical support node
-    technical_state: GraphState = {
-        "customer_query": "I cannot log in to my account."
+    initial_state: GraphState = {
+        "customer_query": "My Application is not working."
     }
 
-    technical_result = technical_support_node(technical_state)
+    result = graph.invoke(initial_state)
 
-    print("\nTechnical Support Response:")
-    print(technical_result["response"])
-
-
-    # Test billing support node
-    billing_state: GraphState = {
-        "customer_query": "I was charged twice for my subscription."
-    }
-
-    billing_result = billing_support_node(billing_state)
-
-    print("\nBilling Support Response:")
-    print(billing_result["response"])
-
-
-    # Test general support node
-    general_state: GraphState = {
-        "customer_query": "What are the benefits of your product?"
-    }
-
-    general_result = general_support_node(general_state)
-
-    print("\nGeneral Support Response:")
-    print(general_result["response"])
+    print("\nCustomer Support Ticket Result")
+    print("--------------------------------")
+    print("Customer Query:", result["customer_query"])
+    print("Ticket Category:", result["ticket_category"])
+    print("Support Response:", result["response"])
+    print("Ticket Status:", result["status"])
