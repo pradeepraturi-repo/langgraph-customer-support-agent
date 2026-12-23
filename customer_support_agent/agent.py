@@ -28,6 +28,3 @@ llm = ChatGoogleGenerativeAI(
     temperature=0,
     max_retries=2
 )
-
-response = llm.invoke("who is prime minister of india?")
-print(response)
