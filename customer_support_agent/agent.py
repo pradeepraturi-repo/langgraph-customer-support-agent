@@ -258,18 +258,3 @@ builder.add_edge("general_support_node", "finalize_response" )
 builder.add_edge("finalize_response", END)
 
 graph = builder.compile()
-
-if __name__ == "__main__":
-
-    initial_state: GraphState = {
-        "customer_query": "My Application is not working."
-    }
-
-    result = graph.invoke(initial_state)
-
-    print("\nCustomer Support Ticket Result")
-    print("--------------------------------")
-    print("Customer Query:", result["customer_query"])
-    print("Ticket Category:", result["ticket_category"])
-    print("Support Response:", result["response"])
-    print("Ticket Status:", result["status"])
