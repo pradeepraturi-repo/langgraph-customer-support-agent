@@ -82,13 +82,157 @@ def classify_ticket(state:GraphState)-> dict:
     }
 
 
+def technical_support_node(state: GraphState) -> dict:
+    """Generate a response for a technical support query."""
+
+    customer_query = state["customer_query"]
+
+    prompt = f"""
+    You are a technical customer support assistant.
+
+    Help the customer with their technical issue.
+
+    Guidelines:
+    - Understand the reported technical problem.
+    - Provide clear, practical troubleshooting steps.
+    - Use simple language.
+    - Do not invent facts about the customer's system.
+    - If the issue cannot be resolved with the available
+      information, suggest contacting technical support.
+
+    Customer Query:
+    {customer_query}
+
+    Generate a helpful customer support response.
+    """
+
+    result = llm.invoke(prompt)
+
+    response = extract_llm_text(result.content)
+
+    return {
+        "response": response
+    }
+
+def billing_support_node(state: GraphState) -> dict:
+    """Generate a response for a billing support query."""
+
+    customer_query = state["customer_query"]
+
+    prompt = f"""
+    You are a billing customer support assistant.
+
+    Help the customer with their billing-related query.
+
+    Guidelines:
+    - Understand the customer's billing concern.
+    - Explain possible next steps clearly.
+    - For payment issues, suggest checking the transaction
+      and contacting the billing team if necessary.
+    - Never claim that a refund or payment reversal
+      has been completed unless it is confirmed.
+    - Do not invent transaction details or account information.
+
+    Customer Query:
+    {customer_query}
+
+    Generate a helpful customer support response.
+    """
+
+    result = llm.invoke(prompt)
+
+    response = extract_llm_text(result.content)
+
+    return {
+        "response": response
+    }
+
+def general_support_node(state: GraphState) -> dict:
+    """Generate a response for a general customer query."""
+
+    customer_query = state["customer_query"]
+
+    prompt = f"""
+    You are a general customer support assistant.
+
+    Help the customer with their general query.
+
+    Guidelines:
+    - Understand what information the customer needs.
+    - Provide a clear and friendly answer.
+    - Keep the response relevant to the question.
+    - Do not invent company policies, product features,
+      business hours, or other unsupported information.
+    - If the required information is unavailable,
+      explain that the customer should contact support.
+
+    Customer Query:
+    {customer_query}
+
+    Generate a helpful customer support response.
+    """
+
+    result = llm.invoke(prompt)
+
+    response = extract_llm_text(result.content)
+
+    return {
+        "response": response
+    }
+
+def extract_llm_text(content) -> str:
+    """Extract text from Gemini response content."""
+
+    if isinstance(content, str):
+        return content.strip()
+
+    if isinstance(content, list):
+        text_parts = []
+
+        for block in content:
+            if isinstance(block, str):
+                text_parts.append(block)
+
+            elif isinstance(block, dict):
+                text = block.get("text")
+
+                if isinstance(text, str):
+                    text_parts.append(text)
+
+        return "\n".join(text_parts).strip()
+
+    return str(content).strip()
+
 if __name__ == "__main__":
 
-    initial_state: GraphState = {
+    # Test technical support node
+    technical_state: GraphState = {
+        "customer_query": "I cannot log in to my account."
+    }
+
+    technical_result = technical_support_node(technical_state)
+
+    print("\nTechnical Support Response:")
+    print(technical_result["response"])
+
+
+    # Test billing support node
+    billing_state: GraphState = {
         "customer_query": "I was charged twice for my subscription."
     }
 
-    result = classify_ticket(initial_state)
+    billing_result = billing_support_node(billing_state)
 
-    print("Classification Result:")
-    print(result)
+    print("\nBilling Support Response:")
+    print(billing_result["response"])
+
+
+    # Test general support node
+    general_state: GraphState = {
+        "customer_query": "What are the benefits of your product?"
+    }
+
+    general_result = general_support_node(general_state)
+
+    print("\nGeneral Support Response:")
+    print(general_result["response"])
